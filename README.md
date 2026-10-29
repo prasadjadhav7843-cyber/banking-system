@@ -1,74 +1,134 @@
-# Banking Microservices Application
+# Banking System
 
-A backend banking application built using Java and Spring Boot with a microservices architecture.
+A banking backend project built using Java, Spring Boot, and Microservices Architecture.
 
-## 🚧 Project Status
+I built this project to improve my backend development skills and understand how different services communicate with each other. It includes user authentication, bank account management, transactions, payments, and event-driven communication.
 
-This project is currently **under development**.
+## What this project does
 
-The **Account Service is completed**, and other microservices and integrations are being developed.
+- **User Authentication:** Register and log in using JWT-based authentication.
+- **Account Management:** Create bank accounts and manage account details.
+- **Transactions:** Process banking transactions between accounts.
+- **Payments:** Create payment orders and manage payment status.
+- **Fraud Detection:** Process transaction events for fraud checks.
+- **Notifications:** Handle notification-related functionality.
+- **API Gateway:** Route requests to the appropriate microservices.
+- **Rate Limiting:** Limit incoming requests through the gateway.
+- **Event Communication:** Use Kafka to exchange events between services.
 
-## 🛠️ Technologies Used
+## Technologies I used
 
 - Java
 - Spring Boot
-- Spring Data JPA
+- Spring Security and JWT
+- Spring Data JPA and Hibernate
 - MySQL
 - Apache Kafka
 - Redis
-- Docker
+- Spring Cloud Gateway
+- Docker and Docker Compose
 - Maven
-- Lombok
 
-## 📦 Microservices
-
-### 1. Account Service ✅
-
-The Account Service is responsible for managing bank accounts.
-
-Current features:
-- Create bank account
-- Get account details
-- Update account information
-- Account validation
-- Database integration using MySQL
-- REST APIs
-- Exception handling
-- DTO-based request and response
-
-### 2. Transaction Service 🚧
-
-Currently under development.
-
-Planned features:
-- Deposit
-- Withdrawal
-- Money transfer
-- Transaction history
-- Kafka event integration
-
-### 3. Notification Service 🚧
-
-Planned for sending notifications after successful transactions.
-
-### 4. API Gateway 🚧
-
-Planned as the single entry point for all microservices.
-
-## 🏗️ Architecture
-
-The project follows a microservices architecture where different banking functionalities are separated into independent services.
+## Project structure
 
 ```text
-                    API Gateway
-                         |
-          +--------------+--------------+
-          |              |              |
-    Account Service  Transaction    Notification
-          |             Service         Service
-          |                |
-        MySQL           MySQL
-                           |
-                         Kafka
-                           |
-                         Redis
+banking-system/
+├── api-gateway/
+├── authentication-service/
+├── account-service/
+├── transaction-service/
+├── payment-service/
+├── fraud-detection-service/
+├── notification-service/
+├── docker-compose.yml
+└── README.md
+```
+
+Each service handles a separate part of the application. The API Gateway acts as the entry point for client requests, while Kafka is used for asynchronous communication between services.
+
+## Database
+
+I use MySQL with separate databases for these services:
+
+| Service | Database |
+|---|---|
+| Account Service | `account_db` |
+| Authentication Service | `authentication_db` |
+| Payment Service | `payment_db` |
+| Transaction Service | `transaction_db` |
+
+Redis is also included in the infrastructure for caching-related functionality.
+
+## How to run the project
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/prasadjadhav7843-cyber/banking-system.git
+cd banking-system
+```
+
+### 2. Configure environment variables
+
+Create a `.env` file in the project root and add the environment variables required by the application.
+
+For example:
+
+```dotenv
+MYSQL_ROOT_PASSWORD=your_local_password
+```
+
+Use the variable names expected by your `docker-compose.yml` and service configurations. Never upload passwords, JWT secrets, or payment credentials to GitHub.
+
+### 3. Start the infrastructure
+
+```bash
+docker compose up -d
+```
+
+This starts the infrastructure configured in Docker Compose, including MySQL, Redis, Kafka, and Zookeeper.
+
+Check the running containers:
+
+```bash
+docker compose ps
+```
+
+### 4. Run the services
+
+Open a separate terminal for each microservice and run:
+
+```bash
+cd authentication-service
+mvn spring-boot:run
+```
+
+Repeat for the other services, making sure their database and environment configurations are correct.
+
+The API Gateway is configured to run at:
+
+`http://localhost:8080`
+
+## What I learned
+
+While working on this project, I got practical experience with:
+
+- Building REST APIs using Spring Boot.
+- Implementing JWT authentication and protecting API endpoints.
+- Connecting microservices to MySQL.
+- Using Kafka for event-driven communication.
+- Configuring Redis and Spring Cloud Gateway.
+- Running infrastructure services using Docker Compose.
+- Organizing backend code into controllers, services, repositories, and DTOs.
+
+## Author
+
+**Prasad Jadhav**
+
+MCA Student | Aspiring Java Backend Developer
+
+- GitHub: [prasadjadhav7843-cyber](https://github.com/prasadjadhav7843-cyber)
+
+---
+
+This is an ongoing learning project, and I plan to improve it as I learn more about backend development and distributed systems.

@@ -1,6 +1,7 @@
 package com.banking.transactionservice.dto;
 
 import com.banking.transactionservice.entity.TransactionStatus;
+import com.banking.transactionservice.entity.TransactionType;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -8,34 +9,15 @@ import java.time.LocalDateTime;
 
 @Data
 public class TransactionResponse {
-    public void setReceiverAccountNumber(String receiverAccountNumber) {
-    }
-
-    public void setSenderAccountNumber(String senderAccountNumber) {
-    }
-
-    public void setReferenceNumber(String referenceNumber) {
-    }
-
-    public void setDescription(String description) {
-    }
-
-    public void setStatus(TransactionStatus status) {
-    }
-
-    public void setAmount(BigDecimal amount) {
-    }
-
-    public void setId(String id) {
-    }
-
-    public void setCreatedAt(LocalDateTime createdAt) {
-    }
-
-    public void setCompletedAt(LocalDateTime completedAt) {
-    }
-
-    public void setFailureReason(String failureReason) {
-
-    }
+   private String Id;
+   private String SenderAccountNumber;
+   private String ReceiverAccountNumber;
+   private BigDecimal Amount;
+   private TransactionType TransactionType;
+   private TransactionStatus TransactionStatus;
+   private String description;
+   private String failureReason;
+   private String referenceNumber;
+   private LocalDateTime CreatedAt;
+   private LocalDateTime CompletedAt;
 }

@@ -33,7 +33,7 @@ public class AccountService {
         if(accountRepository.existsByEmail(request.getEmail())){
             throw new RuntimeException("Account already exists for Email"+ request.getEmail());
         }
-        Account account =new Account();
+        Account account = new Account();
         account.setAccountHolderName(request.getAccountHolderName());
         account.setEmail(request.getEmail());
         account.setPhone(request.getPhone());

@@ -32,8 +32,7 @@ public class TransactionController {
     public ResponseEntity<TransactionResponse> getTransaction(
             @PathVariable String transactionId) {
 
-        return ResponseEntity.ok(
-                transactionService.getTransaction(transactionId));
+        return ResponseEntity.ok(transactionService.getTransaction(transactionId));
     }
 
 

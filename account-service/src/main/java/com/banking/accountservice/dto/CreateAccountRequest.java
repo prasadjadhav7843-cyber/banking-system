@@ -30,5 +30,5 @@ public class CreateAccountRequest {
 
     @NotNull(message = "Initial deposit")
     @Positive(message = "Initial deposit must be positive")
-    private BigDecimal InitialDeposit;
+    private BigDecimal initialDeposit;
 }

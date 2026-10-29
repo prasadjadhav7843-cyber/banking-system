@@ -22,7 +22,7 @@ public class AccountEventConsumer {
      * credit receiver account
      */
 
-    @KafkaListener(topics ="transaction completed")
+    @KafkaListener(topics ="transaction.completed")
     public void consumeTransactionCompleted(
             @Payload Map<String, Object> payload ){
         try {

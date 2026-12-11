@@ -3,9 +3,9 @@ spring:
     name: payment-service
 
   datasource:
-    url: jdbc:mysql://localhost:3306/payment_db?createDatabaseIfNotExist=true
-    username: ${MYSQL_USER:root}
-    password: ${MYSQL_ROOT_PASSWORD}
+    url: "${PAY_DB_URL}"
+    username: "${MYSQL_DATABASE}"
+    password: "${MYSQL_ROOT_PASSWORD}"
     driver-class-name: com.mysql.cj.jdbc.Driver
 
   jpa:
@@ -27,12 +27,12 @@ server:
 
 #Razorpay Configuration
 razorpay:
-  key-id: ${RAZORPAY_KEY_ID}
-  key-secret: ${RAZORPAY_KEY_SECRET}
+  key-id: "${RAZORPAY_KEY_ID}"
+  key-secret: "${RAZORPAY_KEY_SECRET}"
   webhook-secret:
 
 AZORPAY_KEY_IDmanagement:
   endpoints:
     exposure:
-      include: health.info
+      include: health,info
 

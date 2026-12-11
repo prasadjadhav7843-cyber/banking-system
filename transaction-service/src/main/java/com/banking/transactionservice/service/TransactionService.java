@@ -1,5 +1,10 @@
 package com.banking.transactionservice.service;
 
+
+
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+import com.banking.transactionservice.dto.AccountLookupResponse;
 import com.banking.transactionservice.Client.AccountServiceClient;
 import com.banking.transactionservice.dto.TransactionResponse;
 import com.banking.transactionservice.dto.TransferRequest;
@@ -10,6 +15,8 @@ import com.banking.transactionservice.event.TransactionCompletedEvent;
 import com.banking.transactionservice.event.TransactionInitiatedEvent;
 import com.banking.transactionservice.repository.TransactionRepository;
 
+import java.util.*;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -18,10 +25,6 @@ import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
@@ -53,10 +56,22 @@ public class TransactionService {
      */
     public TransactionResponse transfer(TransferRequest request){
 
+        if (Objects.equals(
+                request.getSenderAccountNumber(),
+                request.getReceiverAccountNumber())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "You cannot transfer money to your own account"
+            );
+        }
+
         log.info("SAGA START - Transfer: {} ->{} amount: {}",
                 request.getSenderAccountNumber(),
                 request.getReceiverAccountNumber(),
                 request.getAmount());
+
+
+
 
         //SAGA STEP 1:Deduct from sender
         accountServiceClient.deductBalance(
@@ -102,6 +117,68 @@ public class TransactionService {
                 .map(this::mapToResponse)
                 .collect(Collectors.toList());
     }
+
+    public List<TransactionResponse> getMyTransactionHistory(String email) {
+
+        // 1. Get logged-in user's account details
+        AccountLookupResponse account =
+                accountServiceClient.getMyAccount(email);
+
+        String accountNumber = account.accountNumber();
+
+        // 2. Fetch sent transactions
+        List<Transaction> sent =
+                transactionRepository
+                        .findBySenderAccountNumberOrderByCreatedAtDesc(accountNumber);
+
+        // 3. Fetch received transactions
+        List<Transaction> received =
+                transactionRepository
+                        .findByReceiverAccountNumberOrderByCreatedAtDesc(accountNumber);
+
+        // 4. Combine both lists and sort by latest date
+        return Stream.concat(sent.stream(), received.stream())
+                .sorted(Comparator.comparing(
+                        Transaction::getCreatedAt,
+                        Comparator.nullsLast(Comparator.reverseOrder())
+                ))
+                .map(this::mapToResponse)
+                .toList();
+    }
+
+
+    public TransactionResponse getMyTransactionById(
+            String transactionId,
+            String email) {
+
+        // Get logged-in user's account
+        AccountLookupResponse account =
+                accountServiceClient.getMyAccount(email);
+
+        String accountNumber = account.accountNumber();
+
+        // Find transaction
+        Transaction transaction = transactionRepository.findById(transactionId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Transaction not found"
+                ));
+
+        // Verify transaction ownership
+        boolean isOwner =
+                accountNumber.equals(transaction.getSenderAccountNumber())
+                        || accountNumber.equals(transaction.getReceiverAccountNumber());
+
+        if (!isOwner) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Transaction not found"
+            );
+        }
+
+        return mapToResponse(transaction);
+    }
+
 
     public TransactionResponse verifyOTP(String transactionId, String otp){
         log.info("OTP verification for the transaction: {}",transactionId);

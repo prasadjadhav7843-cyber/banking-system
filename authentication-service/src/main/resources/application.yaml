@@ -1,11 +1,12 @@
+
 spring:
   application:
     name: authentication-service
 
   datasource:
-    url: jdbc:mysql://localhost:3307/authentication_db
-    username: ${MYSQL_USER:root}
-    password: ${MYSQL_ROOT_PASSWORD}
+    url: "${AUTH_DB_URL}"
+    username: "${MYSQL_DATABASE}"
+    password: "${MYSQL_ROOT_PASSWORD}"
     driver-class-name: com.mysql.cj.jdbc.Driver
 
   jpa:
@@ -16,8 +17,25 @@ spring:
       hibernate:
         format_sql: true
 
+  data:
+    redis:
+      host: localhost
+      port: 6379
+
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: "${EMAIL}"
+    password: "${Email_PASS}"
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+
 jwt:
-  secret: ${JWT_SECRET}
+  secret: "${JWT_SECRET}"
   expiration: 3600000
 
 server:

@@ -1,6 +1,12 @@
+
 package com.banking.notificationservice.service;
 
+import com.banking.notificationservice.entity.Notification;
+import com.banking.notificationservice.repository.NotificationRepository;
+
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.stereotype.Service;
@@ -9,153 +15,209 @@ import java.util.Map;
 
 @Service
 @Slf4j
+@RequiredArgsConstructor
 public class NotificationService {
 
+    private final NotificationRepository notificationRepository;
+
+    // OTP GENERATED
     @KafkaListener(topics = "transaction.otp.generated")
-
-    public void consumeOtpGenerated(@Payload Map<String, Object>payload){
-
+    public void consumeOtpGenerated(@Payload Map<String, Object> payload) {
         try {
             String accountNumber = (String) payload.get("accountNumber");
-            String otp = (String) payload.get("otp");
-            String transactionId = (String) payload.get("transactionId");
-            String amount = payload.get("amount").toString();
-            String reason = (String) payload.get("reason");
+            String transactionId = String.valueOf(payload.get("transactionId"));
+            String amount = String.valueOf(payload.get("amount"));
+            String reason = String.valueOf(payload.get("reason"));
 
-            sendAlert(accountNumber,"TRANSACTION VERIFICATION REQUIRED",
-                    String.format("Suspicious activity detected on your account" +
-                    "Reason: %s" +"The amount is %s" + "A transaction of %s pending verification" +
-                    "Your OTP is:%s "+" VAlid for 5 minutes." +
-                    "If this wasn't you, please contact bank.",
-                            reason,amount,transactionId,otp));
+            sendAlert(
+                    accountNumber,
+                    "TRANSACTION VERIFICATION REQUIRED",
+                    String.format(
+                            "Suspicious activity detected. Amount: %s. " +
+                                    "Transaction ID: %s. Reason: %s. " +
+                                    "Verification is required. Your OTP has been sent through the verification channel.",
+                            amount, transactionId, reason
+                    )
+            );
 
+        } catch (Exception e) {
+            log.error("Error processing OTP notification", e);
+            throw e;
         }
-        catch(Exception e){
-                log.error("Error sending OTP notification:{}",e.getMessage());
-
-            }
     }
 
+    // TRANSACTION COMPLETED
     @KafkaListener(topics = "transaction.completed")
     public void consumeTransactionCompleted(
-            @Payload Map<String, Object> payload){
+            @Payload Map<String, Object> payload) {
+
         try {
-            String senderAccountNumber = (String) payload.get("senderAccountNumber");
-            String receiverAccountNumber = (String) payload.get("receiverAccountNumber");
-            String amount =  payload.get("amount").toString();
+            String senderAccountNumber =
+                    (String) payload.get("senderAccountNumber");
 
-            //DEBIT ALERT
-            sendAlert(senderAccountNumber,"DEBIT ALERT",String.format(
-                            "%s debited from account %s",amount,senderAccountNumber));
+            String receiverAccountNumber =
+                    (String) payload.get("receiverAccountNumber");
 
-            //CREDIT  ALERT
-            sendAlert(receiverAccountNumber,"CREDIT ALERT",String.format(
-                    "%s credited from account %s",amount,receiverAccountNumber));
+            String amount = String.valueOf(payload.get("amount"));
 
-        }
-        catch(Exception e){
-            log.error("Error sending transaction  notification:{}",e.getMessage());
+            // DEBIT ALERT
+            sendAlert(
+                    senderAccountNumber,
+                    "DEBIT ALERT",
+                    String.format(
+                            "%s debited from account %s",
+                            amount, senderAccountNumber
+                    )
+            );
+
+            // CREDIT ALERT
+            sendAlert(
+                    receiverAccountNumber,
+                    "CREDIT ALERT",
+                    String.format(
+                            "%s credited to account %s",
+                            amount, receiverAccountNumber
+                    )
+            );
+
+        } catch (Exception e) {
+            log.error("Error processing transaction notification", e);
+            throw e;
         }
     }
 
-    @KafkaListener(topics= "fraud.detected")
+    // FRAUD DETECTED
+    @KafkaListener(topics = "fraud.detected")
     public void consumeFraudDetected(
-            @Payload Map<String, Object> payload){
+            @Payload Map<String, Object> payload) {
+
         try {
+            String accountNumber =
+                    (String) payload.get("accountNumber");
 
-            String accountNumber = (String) payload.get("accountNumber");
-            String reason = (String) payload.get("reason");
+            String reason = String.valueOf(payload.get("reason"));
 
-            sendAlert(accountNumber,"SUSPICIOUS ACTIVITY DETECTED ",
+            sendAlert(
+                    accountNumber,
+                    "SUSPICIOUS ACTIVITY DETECTED",
                     String.format(
-                            "Your account %s has been blocked. "+
-                             "Reason: %s. " +
-                             "Please contact your bank imediately.",
-                            accountNumber,reason  ));
+                            "Suspicious activity detected on account %s. " +
+                                    "Reason: %s. Please contact your bank.",
+                            accountNumber, reason
+                    )
+            );
 
-        }
-        catch(Exception e){
-            log.error("Error sending fraud alert",e.getMessage());
+        } catch (Exception e) {
+            log.error("Error processing fraud notification", e);
+            throw e;
         }
     }
 
-    @KafkaListener(topics= "transaction.refunded")
+    // TRANSACTION REFUNDED
+    @KafkaListener(topics = "transaction.refunded")
     public void consumeTransactionRefunded(
-            @Payload Map<String, Object> payload){
+            @Payload Map<String, Object> payload) {
+
         try {
-            String senderAccount = (String) payload.get("senderAccountNumber");
-            String amount= payload.get("amount").toString();
-            String reason = (String) payload.get("reason");
+            String senderAccount =
+                    (String) payload.get("senderAccountNumber");
 
-            sendAlert(senderAccount,"REFUND PROCESSED",
+            String amount = String.valueOf(payload.get("amount"));
+            String reason = String.valueOf(payload.get("reason"));
+
+            sendAlert(
+                    senderAccount,
+                    "REFUND PROCESSED",
                     String.format(
-                            "Your transaction of %s was cancelled."+
-                                    " Reason: %s. " +
-                             "%s has been refunded to account %s.",amount,reason,amount,senderAccount));
+                            "Your transaction of %s was cancelled. " +
+                                    "Reason: %s. Amount %s has been refunded to account %s.",
+                            amount, reason, amount, senderAccount
+                    )
+            );
 
-        }
-        catch(Exception e){
-            log.error("Error sending transaction refunded notification: {}",e.getMessage());
+        } catch (Exception e) {
+            log.error("Error processing refund notification", e);
+            throw e;
         }
     }
 
-
-    @KafkaListener(topics= "payment.completed")
+    // PAYMENT COMPLETED
+    @KafkaListener(topics = "payment.completed")
     public void consumePaymentCompleted(
-            @Payload Map<String, Object> payload){
+            @Payload Map<String, Object> payload) {
+
         try {
-            String accountNumber = (String) payload.get("accountNumber");
-            String amount = payload.get("amount").toString();
+            String accountNumber =
+                    (String) payload.get("accountNumber");
 
-            sendAlert(accountNumber,"PAYMENT SUCCESSFULL",
+            String amount = String.valueOf(payload.get("amount"));
+
+            sendAlert(
+                    accountNumber,
+                    "PAYMENT SUCCESSFUL",
                     String.format(
-                            "Payment of %s completed. "+
-                             "Razorpay Id:%s",amount,payload.get("razorpayPaymentId")));
+                            "Payment of %s completed successfully. Razorpay ID: %s",
+                            amount, payload.get("razorpayPaymentId")
+                    )
+            );
 
+        } catch (Exception e) {
+            log.error("Error processing payment notification", e);
+            throw e;
         }
-        catch(Exception e){
-            log.error("Error sending payment notification: {}",e.getMessage());
-        }
-
     }
 
-    @KafkaListener(topics ="payment.failed")
+    // PAYMENT FAILED
+    @KafkaListener(topics = "payment.failed")
     public void consumePaymentFailed(
-            @Payload Map<String, Object> payload){
+            @Payload Map<String, Object> payload) {
+
         try {
-            String accountNumber = (String) payload.get("accountNumber");
-            String amount = payload.get("amount").toString();
+            String accountNumber =
+                    (String) payload.get("accountNumber");
 
-            sendAlert(accountNumber,"PAYMENT FAILED",
+            String amount = String.valueOf(payload.get("amount"));
+
+            sendAlert(
+                    accountNumber,
+                    "PAYMENT FAILED",
                     String.format(
-                            "Your payment of %s could not be processed. "+
-                             "Please try again or contact support.",amount
-                    ));
+                            "Your payment of %s could not be processed. " +
+                                    "Please try again or contact support.",
+                            amount
+                    )
+            );
+
+        } catch (Exception e) {
+            log.error("Error processing payment failure notification", e);
+            throw e;
         }
-        catch(Exception e){
-            log.error("Error sending payment failure notification: {}",e.getMessage());
+    }
+
+    // SAVE NOTIFICATION IN MYSQL
+    private void sendAlert(
+            String accountNumber,
+            String subject,
+            String message) {
+
+        if (accountNumber == null || accountNumber.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Account number is required for notification"
+            );
         }
+
+        Notification notification = Notification.builder()
+                .accountNumber(accountNumber)
+                .title(subject)
+                .message(message)
+                .isRead(false)
+                .build();
+
+        notificationRepository.save(notification);
+
+        log.info(
+                "Notification saved successfully for account: {}, title: {}",
+                accountNumber, subject
+        );
     }
-
-
-
-    private void sendAlert(String accountNumber,
-                           String subject,String message) {
-        log.info("-----------------------------------------------------");
-        log.info("Account : {}", accountNumber);
-        log.info("Subject : {}", subject);
-        log.info("Message : {}", message);
-        log.info("----------------------------------------------------");
-
-
-    }
-
-
-
-
-
-
-
-
-    }
-
+}

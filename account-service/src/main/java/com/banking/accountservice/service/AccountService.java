@@ -1,5 +1,8 @@
 package com.banking.accountservice.service;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+import com.banking.accountservice.dto.VerifyAccountResponse;
 import com.banking.accountservice.dto.AccountResponse;
 import com.banking.accountservice.dto.CreateAccountRequest;
 import com.banking.accountservice.entity.Account;
@@ -27,27 +30,44 @@ public class AccountService {
      * @param request
      * @return
      */
-    public AccountResponse createAccount(CreateAccountRequest request){
-        log.info("Creating account for:{}",request.getEmail());
+    public AccountResponse createAccount(
+            CreateAccountRequest request,
+            String authenticatedEmail) {
 
-        if(accountRepository.existsByEmail(request.getEmail())){
-            throw new RuntimeException("Account already exists for Email"+ request.getEmail());
+        log.info("Creating account for: {}", authenticatedEmail);
+
+        // Check whether request email matches logged-in user's email
+        if (!authenticatedEmail.equalsIgnoreCase(request.getEmail().trim())) {
+            throw new RuntimeException("Email does not match logged-in user");
         }
+
+        // Allow only one bank account per email
+        if (accountRepository.existsByEmail(authenticatedEmail)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Bank account already exists for this user"
+            );
+        }
+
         Account account = new Account();
         account.setAccountHolderName(request.getAccountHolderName());
-        account.setEmail(request.getEmail());
+        account.setEmail(authenticatedEmail);
         account.setPhone(request.getPhone());
         account.setAccountType(request.getAccountType());
         account.setStatus(AccountStatus.ACTIVE);
         account.setBalance(request.getInitialDeposit());
         account.setAccountNumber(generateAccountNumber());
+
         account.setDailyTransactionLimit(
-                request.getAccountType()== AccountType.SAVINGS
+                request.getAccountType() == AccountType.SAVINGS
                         ? new BigDecimal("100000")
                         : new BigDecimal("500000")
         );
+
         Account savedAccount = accountRepository.save(account);
-        log.info("Account created:{}", savedAccount.getAccountNumber());
+
+        log.info("Account created: {}", savedAccount.getAccountNumber());
+
         return mapToResponse(savedAccount);
     }
 
@@ -61,6 +81,49 @@ public class AccountService {
 
         return mapToResponse(account);
     }
+
+    /**
+     * VERIFY RECIEVER ACCOUNT INTERNALLY
+     * @param accountNumber
+     * @return
+     */
+    public VerifyAccountResponse verifyAccount(String accountNumber) {
+
+        return accountRepository.findByAccountNumber(accountNumber)
+                .map(account -> new VerifyAccountResponse(
+                        true,
+                        account.getAccountNumber(),
+                        account.getAccountHolderName(),
+                        account.getStatus(),
+                        "Account found"
+                ))
+                .orElseGet(() -> new VerifyAccountResponse(
+                        false,
+                        accountNumber,
+                        null,
+                        null,
+                        "Account not found"
+                ));
+    }
+
+
+
+    /**
+     * Get account details of the logged-in user using email.
+     */
+    public AccountResponse getMyAccount(String email) {
+
+        log.info("Fetching account for logged-in user: {}", email);
+
+        Account account = accountRepository.findByEmail(email)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Bank account not found"
+                ));
+
+        return mapToResponse(account);
+    }
+
 
     /**
      * get balance by account number

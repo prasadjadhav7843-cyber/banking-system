@@ -38,6 +38,7 @@ public class TransactionController {
 
 
 
+
     @GetMapping("/account/{accountNumber}")
     public ResponseEntity<List<TransactionResponse>> getTransactionHistory(
             @PathVariable String accountNumber) {
@@ -54,5 +55,28 @@ public class TransactionController {
 
         return ResponseEntity.ok(
                 transactionService.verifyOTP(transactionId, otp));
+    }
+
+
+    @GetMapping("/me")
+    public ResponseEntity<List<TransactionResponse>> getMyTransactionHistory(
+            @RequestHeader("X-Authenticated-User") String email) {
+
+        log.info("Fetching transaction history for logged-in user");
+
+        return ResponseEntity.ok(
+                transactionService.getMyTransactionHistory(email)
+        );
+    }
+
+
+    @GetMapping("/me/{transactionId}")
+    public ResponseEntity<TransactionResponse> getMyTransaction(
+            @PathVariable String transactionId,
+            @RequestHeader("X-Authenticated-User") String email) {
+
+        return ResponseEntity.ok(
+                transactionService.getMyTransactionById(transactionId, email)
+        );
     }
 }

@@ -10,6 +10,7 @@
 # IDE files
 .idea/
 *.iml
+.vscode/
 
 # Local secret configuration
 **/application-local.properties
@@ -24,3 +25,10 @@
 *.key
 *.p12
 *.pfx
+
+# Logs
+*.log
+
+# Operating system files
+.DS_Store
+Thumbs.db

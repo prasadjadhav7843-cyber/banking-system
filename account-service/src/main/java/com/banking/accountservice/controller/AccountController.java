@@ -1,9 +1,10 @@
 package com.banking.accountservice.controller;
 
-
+import com.banking.accountservice.dto.VerifyAccountResponse;
 import com.banking.accountservice.dto.AccountResponse;
 import com.banking.accountservice.dto.CreateAccountRequest;
 import com.banking.accountservice.service.AccountService;
+import org.springframework.web.bind.annotation.RequestHeader;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -23,28 +24,51 @@ public class AccountController {
 
     @PostMapping
     public ResponseEntity<AccountResponse> createAccount(
-            @Valid @RequestBody CreateAccountRequest request){
+            @Valid @RequestBody CreateAccountRequest request,
+            @RequestHeader("X-Authenticated-User") String email) {
 
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(accountService.createAccount(request));
+                .body(accountService.createAccount(request, email));
     }
+
+
+    @GetMapping("/me")
+    public ResponseEntity<AccountResponse> getMyAccount(
+            @RequestHeader("X-Authenticated-User") String email) {
+
+        log.info("Fetching logged-in user's account");
+
+        return ResponseEntity.ok(accountService.getMyAccount(email));
+    }
+
 
     @GetMapping("/{accountNumber}")
     public ResponseEntity<AccountResponse>getAccount(
-            @PathVariable String accountNumber){
+            @PathVariable("accountNumber") String accountNumber){
         return ResponseEntity.ok(accountService.getAccount(accountNumber));
     }
 
+
+    @GetMapping("/verify/{accountNumber}")
+    public ResponseEntity<VerifyAccountResponse> verifyAccount(
+            @PathVariable String accountNumber) {
+
+        return ResponseEntity.ok(
+                accountService.verifyAccount(accountNumber)
+        );
+    }
+
+
     @GetMapping("/{accountNumber}/balance")
     public ResponseEntity<BigDecimal>getBalance(
-            @PathVariable String accountNumber){
+            @PathVariable("accountNumber") String accountNumber){
         return ResponseEntity.ok(accountService.getBalance(accountNumber));
     }
 
 
     @PutMapping("/{accountNumber}/block")
     public ResponseEntity<String>blockAccount(
-            @PathVariable String accountNumber){
+            @PathVariable("accountNumber") String accountNumber){
         accountService.blockAccount(accountNumber);
         return ResponseEntity.ok("Account blocked Successfully");
     }
@@ -57,8 +81,8 @@ public class AccountController {
 
     @PutMapping("/{accountNumber}/deduct")
     public ResponseEntity<String>deductBalance(
-            @PathVariable String accountNumber,
-            @RequestParam BigDecimal amount){
+            @PathVariable("accountNumber") String accountNumber,
+            @RequestParam("amount") BigDecimal amount){
         accountService.deductBalance(accountNumber, amount);
         return ResponseEntity.ok("Balance deducted Successfully");
     }
@@ -71,8 +95,8 @@ public class AccountController {
      */
     @PutMapping("/{accountNumber}/credit")
     public ResponseEntity<String>creditBalance(
-            @PathVariable String accountNumber,
-            @RequestParam BigDecimal amount){
+            @PathVariable("accountNumber") String accountNumber,
+            @RequestParam("amount") BigDecimal amount){
         accountService.creditBalance(accountNumber,amount);
         return ResponseEntity.ok("BALANCE CREDITED SUCCESSFULY");
     }
